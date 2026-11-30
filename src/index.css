@@ -4269,7 +4269,7 @@ h3,
 }
 
 .zero-list li::before {
-  content: '✕';
+  content: ' d7';
   color: oklch(0.7 0.18 30 / 0.85);
   font-size: 0.9em;
 }

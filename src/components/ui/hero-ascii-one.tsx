@@ -195,7 +195,7 @@ export default function HeroAsciiOne({
             rel="noopener noreferrer"
             className="ascii-credit inline-flex items-center gap-1 underline decoration-dotted underline-offset-2 transition-opacity hover:opacity-70"
           >
-            Built with <span className="ascii-credit-heart">♥</span> by Tiago
+            Built by Tiago
           </a>
 
           <div className="flex items-center gap-2 lg:gap-4">
