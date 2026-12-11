@@ -3,7 +3,7 @@
 Statische Seite ohne Build. Den Ordner als Web-Wurzel ausliefern (index.html liegt im Wurzelordner).
 
 - index.html, intro.css, intro.js: die Seite. Keine Fremdanfragen, keine Bibliotheken.
-- assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 6,3 MB.
+- assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 19,6 MB (x264 mit -tune grain, CRF 19; stärker komprimiert wird das Korn im Dunkeln zu Klümpchen).
 - assets/poster-start.jpg und assets/end.jpg: Startbild und Endbild.
 
 Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx und Caddy tun das von sich aus, python -m http.server nicht), sonst streikt Safari beim Film.
