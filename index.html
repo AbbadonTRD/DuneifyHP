@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  Duneify intro: one finished film, played once per visit.
+
+  data-mode="rebuilding" on <body> shows the quiet line "Site currently rebuilding" at the top of the
+  end picture. When the film becomes the opening of the real site, remove that attribute: the line goes
+  away and nothing else changes. The screen reader block (.vh) and the still version's words are not
+  tied to it; edit their first line by hand at that point.
+
+  States live on <html>: data-state="start" | "play" | "end", class "still" for reduced motion,
+  class "no-js" when the script does not run. The markup defaults to the still end picture, so the
+  page reads without JavaScript. The film gets its src only from intro.js, so nothing large loads
+  until the film can actually be watched.
+-->
+<html lang="en" class="no-js" data-state="end">
+<head>
+<meta charset="utf-8">
+<title>Duneify</title>
+<meta name="description" content="Own your data. Don't let it be reaped.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<script>
+  // Decide the first state before paint, so a returning or reduced motion visitor never sees "Enter" flash.
+  (function (d) {
+    var seen;
+    try { seen = sessionStorage.getItem('duneify-intro-seen'); } catch (e) {}
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    d.className = still ? 'still' : '';
+    d.setAttribute('data-state', still || seen ? 'end' : 'start');
+  })(document.documentElement);
+</script>
+<link rel="stylesheet" href="intro.css">
+</head>
+<body data-mode="rebuilding">
+
+<div class="vh">
+  <h1>Site currently rebuilding</h1>
+  <p>Own your data. Don't let it be reaped.</p>
+  <p>Tiago's Home Lab. For a sunrise without a reaping.</p>
+</div>
+
+<div class="stage" aria-hidden="true">
+  <div class="screen">
+    <!-- data-src-portrait: leave empty for now. Put "assets/film-mobile.mp4" here later and intro.js
+         plays it on screens taller than wide (max-aspect-ratio: 1/1). The poster, end.jpg and the
+         1792 x 1000 sizing in intro.css belong to the desktop film. -->
+    <video id="film" aria-hidden="true" preload="auto" playsinline disablepictureinpicture
+           poster="assets/poster-start.jpg" data-src-portrait=""></video>
+    <img class="end" src="assets/end.jpg" alt="" width="1792" height="1000" decoding="async">
+  </div>
+  <div class="words">
+    <p>Site currently rebuilding.</p>
+    <p>Own your data. Don't let it be reaped.</p>
+    <p>Tiago's Home Lab. For a sunrise without a reaping.</p>
+  </div>
+</div>
+
+<p class="top rb" aria-hidden="true">Site currently rebuilding</p>
+
+<button class="enter ctl" id="enter" type="button">Enter</button>
+<button class="corner ctl" id="skip" type="button" hidden>Skip</button>
+<button class="corner ctl" id="replay" type="button" hidden>Replay</button>
+<button class="sound ctl" id="sound" type="button" aria-label="Sound" aria-pressed="true">
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"
+       fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>
+    <path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>
+    <path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>
+  </svg>
+  <span class="note" id="note" hidden>Sound blocked</span>
+</button>
+
+<script src="intro.js" onerror="document.documentElement.className = 'no-js'"></script>
+</body>
+</html>

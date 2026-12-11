@@ -1,0 +1,13 @@
+# Duneify Übergangsseite
+
+Statische Seite ohne Build. Den Ordner als Web-Wurzel ausliefern (index.html liegt im Wurzelordner).
+
+- index.html, intro.css, intro.js: die Seite. Keine Fremdanfragen, keine Bibliotheken.
+- assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 6,3 MB.
+- assets/poster-start.jpg und assets/end.jpg: Startbild und Endbild.
+
+Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx und Caddy tun das von sich aus, python -m http.server nicht), sonst streikt Safari beim Film.
+
+Später:
+- Handy: Hochformat-Fassung als assets/film-mobile.mp4 ablegen und den Dateinamen in index.html bei data-src-portrait eintragen.
+- Vom Übergang zum Vorspann: im body das Attribut data-mode="rebuilding" entfernen.
