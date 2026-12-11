@@ -3,8 +3,9 @@
 Statische Seite ohne Build. Den Ordner als Web-Wurzel ausliefern (index.html liegt im Wurzelordner).
 
 - index.html, intro.css, intro.js: die Seite. Keine Fremdanfragen, keine Bibliotheken.
-- assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 21,6 MB (x264 mit -tune grain, CRF 19, die ersten 4,5 s mit festem QP 15; stärker komprimiert wird das Korn im Dunkeln zu Klümpchen).
+- assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 30,2 MB (aus dem verlustfreien Bild kodiert: x264 mit -tune grain, CRF 19, die ersten 4,6 s mit festem QP 17; stärker komprimiert wird das Korn im Dunkeln zu Klümpchen). Die Vorgängerfassung (21,6 MB) steht im Tag film-v1-grain-zone-q15.
 - assets/poster-start.jpg und assets/end.jpg: Startbild und Endbild.
+- favicon.svg, favicon.ico, apple-touch-icon.png: das Duneify-Symbol (Sonne über Dünen).
 
 Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx und Caddy tun das von sich aus, python -m http.server nicht), sonst streikt Safari beim Film.
 
