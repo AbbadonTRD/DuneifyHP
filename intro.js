@@ -13,6 +13,7 @@
   var note = document.getElementById('note');
 
   var DESKTOP = 'assets/film-desktop.mp4';
+  var POSTER = { landscape: 'assets/poster-start.jpg', portrait: 'assets/poster-start-portrait.jpg' };
   var SEEN = 'duneify-intro-seen';
   var SOUND = 'duneify-intro-sound';
   var fade = 0;
@@ -38,11 +39,20 @@
     note.hidden = !hint;
   }
 
-  // Portrait hook: an empty data-src-portrait keeps the desktop film, fitted to the screen.
-  function source() {
-    var portrait = video.getAttribute('data-src-portrait');
-    return portrait && window.matchMedia('(max-aspect-ratio: 1/1)').matches ? portrait : DESKTOP;
+  // Which film: index.html chose it before paint (html[data-film]). Without a portrait source the desktop film stays.
+  var portraitSrc = video.getAttribute('data-src-portrait');
+  var film = root.getAttribute('data-film') === 'portrait' && portraitSrc ? 'portrait' : 'landscape';
+  root.setAttribute('data-film', film);
+  video.poster = POSTER[film];
+
+  // The end picture follows the film, not the window: a rotation must not swap it under the film.
+  var endSource = document.querySelector('.screen picture source');
+  if (endSource) {
+    if (film === 'portrait') endSource.media = 'all';
+    else endSource.remove();
   }
+
+  function source() { return film === 'portrait' ? portraitSrc : DESKTOP; }
 
   // The film gets its src only here, so a returning or reduced motion visit never downloads it.
   function arm() {

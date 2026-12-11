@@ -30,6 +30,11 @@
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     d.className = still ? 'still' : '';
     d.setAttribute('data-state', still || seen ? 'end' : 'start');
+    // Which film: the portrait one on screens taller than wide, the landscape one otherwise. ?film=landscape or
+    // ?film=portrait forces one, so both stay reachable. Chosen once here and never swapped on rotation.
+    var forced = /[?&]film=(landscape|portrait)(?:[&#]|$)/.exec(location.search);
+    var tall = forced ? forced[1] === 'portrait' : window.matchMedia('(max-aspect-ratio: 1/1)').matches;
+    d.setAttribute('data-film', tall ? 'portrait' : 'landscape');
   })(document.documentElement);
 </script>
 <link rel="stylesheet" href="intro.css">
@@ -44,12 +49,15 @@
 
 <div class="stage" aria-hidden="true">
   <div class="screen">
-    <!-- data-src-portrait: leave empty for now. Put "assets/film-mobile.mp4" here later and intro.js
-         plays it on screens taller than wide (max-aspect-ratio: 1/1). The poster, end.jpg and the
-         1792 x 1000 sizing in intro.css belong to the desktop film. -->
+    <!-- Two films, same story and same sound: assets/film-desktop.mp4 (1792 x 1000) and assets/film-portrait.mp4
+         (1080 x 1920, for screens taller than wide). The head script sets html[data-film]; intro.js picks the
+         source, the poster and the end picture from it. The poster is set there too, so no wrong one loads. -->
     <video id="film" aria-hidden="true" preload="auto" playsinline disablepictureinpicture
-           poster="assets/poster-start.jpg" data-src-portrait=""></video>
-    <img class="end" src="assets/end.jpg" alt="" width="1792" height="1000" decoding="async">
+           data-src-portrait="assets/film-portrait.mp4"></video>
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="assets/end-portrait.jpg">
+      <img class="end" src="assets/end.jpg" alt="" width="1792" height="1000" decoding="async">
+    </picture>
   </div>
   <div class="words">
     <p>Site currently rebuilding.</p>

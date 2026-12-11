@@ -4,13 +4,14 @@ Statische Seite ohne Build. Den Ordner als Web-Wurzel ausliefern (index.html lie
 
 - index.html, intro.css, intro.js: die Seite. Keine Fremdanfragen, keine Bibliotheken.
 - assets/film-desktop.mp4: fertiger Film mit Ton, 1792 mal 1000, 20,5 s, 30,2 MB (aus dem verlustfreien Bild kodiert: x264 mit -tune grain, CRF 19, die ersten 4,6 s mit festem QP 17; stärker komprimiert wird das Korn im Dunkeln zu Klümpchen). Die Vorgängerfassung (21,6 MB) steht im Tag film-v1-grain-zone-q15.
-- assets/poster-start.jpg und assets/end.jpg: Startbild und Endbild.
+- assets/film-portrait.mp4: derselbe Film im Hochformat für Handys, 1080 mal 1920, 20,5 s, 34,7 MB (eigene Ebenen aus Blender im 9:16 Ausschnitt, gleicher Ton, gleiche Kodierung, H.264 Level 4.1). Bildschirme, die höher als breit sind, bekommen ihn, alle anderen den Querformat-Film. Mit ?film=landscape oder ?film=portrait an der Adresse lässt sich jeder erzwingen, beide bleiben online.
+- assets/poster-start.jpg und assets/end.jpg: Startbild und Endbild des Querformats. assets/poster-start-portrait.jpg und assets/end-portrait.jpg: dasselbe im Hochformat.
 - favicon.svg, favicon.ico, apple-touch-icon.png: das Duneify-Symbol (Sonne über Dünen).
 
 Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx und Caddy tun das von sich aus, python -m http.server nicht), sonst streikt Safari beim Film.
 
 Später:
-- Handy: kein eigener Hochformat-Film (Entscheid vom 11.12.2026). Derselbe Film läuft mit schwarzen Balken. Der Haken data-src-portrait in index.html bleibt ungenutzt.
+- Handy: eigener Hochformat-Film seit dem 12.12.2026 (der Entscheid vom 11.12. dagegen ist aufgehoben). Der Haken data-src-portrait in index.html trägt seinen Pfad, die Wahl trifft ein kleines Skript im Kopf der Seite vor dem ersten Zeichnen.
 - Vom Übergang zum Vorspann: im body das Attribut data-mode="rebuilding" entfernen.
 
 ## Dank
