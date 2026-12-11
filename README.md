@@ -5,6 +5,7 @@
   <a href="#before-and-after">Before and after</a> &nbsp;·&nbsp;
   <a href="#the-plan">The plan</a> &nbsp;·&nbsp;
   <a href="#how-the-film-is-made">How the film is made</a> &nbsp;·&nbsp;
+  <a href="#thanks">Thanks</a> &nbsp;·&nbsp;
   <a href="#run-it-locally">Run it locally</a>
 </p>
 
@@ -72,6 +73,17 @@ On phones the same film is shown letterboxed on black. A separate portrait rende
 </table>
 
 A near-black film breaks first. At a normal bitrate the encoder takes the film grain for noise and smooths it away, and the black turns into visible blocks. The film is encoded from the lossless render to keep the grain, and the opening, where the light is lowest, gets extra bits. The previous version of the film is kept under the tag `film-v1-grain-zone-q15`.
+
+<br>
+
+## Thanks
+
+Thank you to Kenney and unicaegames. Their free CC0 sounds are in the film. CC0 asks for no credit, and they get it anyway.
+
+- **Kenney**: [Impact Sounds](https://kenney.nl/assets/impact-sounds) for the heavy hits under both titles, and [Interface Sounds](https://kenney.nl/assets/interface-sounds) for the grains inside the two glitches.
+- **unicaegames**: [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) for the key presses while the lines are typed.
+
+Everything else you hear is synthesised in the build.
 
 <br>
 
