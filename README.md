@@ -66,12 +66,12 @@ On phones the same film is shown letterboxed on black. A separate portrait rende
   <tr><td><sub>MODEL AND RENDER</sub></td><td>Blender 5.2 with Cycles. The retro computer is described in a file of measurements and built from it in code. Six zoom levels, each 3584 by 2000, joined into one continuous zoom.</td></tr>
   <tr><td><sub>LOOK</sub></td><td>Python with NumPy and Pillow: the CRT screen, the glitches, film grain and the typed lines.</td></tr>
   <tr><td><sub>SOUND</sub></td><td>CC0 samples (Kenney, unicaegames) plus sounds synthesised with NumPy, timed to the frame where the picture changes.</td></tr>
-  <tr><td><sub>ENCODE</sub></td><td>ffmpeg, x264 with <code>-tune grain</code> and CRF 19, the first 4.5 seconds at a fixed QP of 15. 20.5 s at 24 fps, 1792 by 1000, 21.6 MB.</td></tr>
+  <tr><td><sub>ENCODE</sub></td><td>ffmpeg, x264 with <code>-tune grain</code> and CRF 19, encoded from a lossless render, the first 4.6 seconds at a fixed QP of 17. 20.5 s at 24 fps, 1792 by 1000, 30.2 MB.</td></tr>
   <tr><td><sub>PAGE</sub></td><td>Static HTML, CSS and JavaScript. No build step, no libraries.</td></tr>
   <tr><td><sub>HOSTING</sub></td><td>GitHub Pages with the custom domain duneify.com.</td></tr>
 </table>
 
-A near-black film breaks first. At a normal bitrate the encoder takes the film grain for noise and smooths it away, and the black turns into visible blocks. The film is encoded to keep the grain, and the opening, where the light is lowest, gets extra bits.
+A near-black film breaks first. At a normal bitrate the encoder takes the film grain for noise and smooths it away, and the black turns into visible blocks. The film is encoded from the lossless render to keep the grain, and the opening, where the light is lowest, gets extra bits. The previous version of the film is kept under the tag `film-v1-grain-zone-q15`.
 
 <br>
 
