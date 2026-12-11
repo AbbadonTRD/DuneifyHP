@@ -9,5 +9,5 @@ Statische Seite ohne Build. Den Ordner als Web-Wurzel ausliefern (index.html lie
 Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx und Caddy tun das von sich aus, python -m http.server nicht), sonst streikt Safari beim Film.
 
 Später:
-- Handy: Hochformat-Fassung als assets/film-mobile.mp4 ablegen und den Dateinamen in index.html bei data-src-portrait eintragen.
+- Handy: kein eigener Hochformat-Film (Entscheid vom 11.12.2026). Derselbe Film läuft mit schwarzen Balken. Der Haken data-src-portrait in index.html bleibt ungenutzt.
 - Vom Übergang zum Vorspann: im body das Attribut data-mode="rebuilding" entfernen.
