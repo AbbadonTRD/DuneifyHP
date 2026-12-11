@@ -12,3 +12,12 @@ Wichtig fürs Hosten: Der Server muss Range-Anfragen mit 206 beantworten (nginx 
 Später:
 - Handy: kein eigener Hochformat-Film (Entscheid vom 11.12.2026). Derselbe Film läuft mit schwarzen Balken. Der Haken data-src-portrait in index.html bleibt ungenutzt.
 - Vom Übergang zum Vorspann: im body das Attribut data-mode="rebuilding" entfernen.
+
+## Dank
+
+Danke an Kenney und unicaegames. Ihre freien CC0 Töne sind im Film. CC0 verlangt keine Nennung, sie bekommen sie trotzdem.
+
+- Kenney: [Impact Sounds](https://kenney.nl/assets/impact-sounds) für die schweren Schläge unter beiden Titeln, [Interface Sounds](https://kenney.nl/assets/interface-sounds) für die Körner in den zwei Glitches.
+- unicaegames: [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) für die Tastenanschläge beim Tippen.
+
+Alles andere, was man hört, ist im Bau synthetisiert.
