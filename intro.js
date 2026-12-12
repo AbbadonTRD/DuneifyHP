@@ -13,6 +13,7 @@
   var note = document.getElementById('note');
   var loading = document.getElementById('loading');
   var bar = document.getElementById('bar');
+  var slow = document.getElementById('slow');
 
   var DESKTOP = 'assets/film-desktop.mp4';
   var POSTER = { landscape: 'assets/poster-start.jpg', portrait: 'assets/poster-start-portrait.jpg' };
@@ -36,11 +37,15 @@
     if (s !== 'wait') showLoading(false);
   }
 
-  // The quiet "Loading": with a bar while the load gate holds the film, plain (no bar) when a film that was told to
-  // play does not move (see the start watch below).
-  function showLoading(on, plain) {
+  // The quiet "Loading" with its bar. Where a share of the film is known (the load gate) the bar fills; where it is
+  // not (nothing has arrived yet, or a film that was told to play does not move) a light sweeps across it instead of
+  // an empty bar standing there. After NOTE_AFTER ms of this the page says why it takes so long and what helps.
+  var NOTE_AFTER = 20000;
+  function showLoading(on, plain, long) {
     loading.hidden = !on;
     loading.classList.toggle('plain', !!plain);
+    if (plain) bar.style.transform = '';
+    slow.hidden = !(on && long);
   }
 
   // The name stays "Sound"; only aria-pressed changes, so a screen reader never hears the state twice.
@@ -101,11 +106,12 @@
   // 14.5 % of the time, 34 % as 34 %, whatever the picture needs). Other engines map bytes to time through the
   // film's index, so for them the table above holds. Not tested outside Chromium.
   var BLINK = /Chrome\//.test(navigator.userAgent);
-  // iPhone and iPad: Safari there often loads nothing before play() is called, so a held film would never fill up.
-  // Not tested on a device, so the gate stays off there and the film plays as it did before. Replay also treats
-  // them differently (see fresh).
+  // iPhone and iPad: Replay loads the film afresh there (see fresh). The gate runs there too, but Safari there often
+  // loads nothing while the film is held, and that was not tested on a device. So the gate waits a little longer
+  // than elsewhere for the first data; if none comes it lets the film play on its own, as it did before the gate,
+  // and the start watch below is the safety net.
   var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var GATE = !IOS;
+  var STUCK_AFTER = IOS ? 8000 : 3000; // held, and no growth for this long: the browser has stopped fetching
   function loadedShare(t) { return BLINK ? Math.max(0, Math.min(1, t / duration)) : share(t); }
 
   // End (in seconds of film) of the loaded stretch that holds the playhead; 0 when the playhead is outside any.
@@ -167,10 +173,12 @@
 
   // ---- Start watch --------------------------------------------------------------------------------------------
   // A film that was told to play must never leave a dead black screen. When the playhead does not move for a second
-  // and a half the page says Loading; after 6 s a film that never started is loaded afresh and told to play again;
-  // after 25 s the page gives up and shows the end picture, where Replay is. The playhead is only judged while the
-  // page is visible: a locked phone pauses the film, and the clock starts again when the page comes back.
-  var STALL_SHOW = 1500, STALL_RETRY = 6000, STALL_GIVE_UP = 25000;
+  // and a half the page says Loading (the bar sweeps); after 20 s it adds what helps; after 6 s a film of which
+  // nothing at all has arrived is loaded afresh and told to play again (one that is arriving is left alone: starting
+  // over would throw the download away); after a minute the page gives up and shows the end picture, where Replay is.
+  // The playhead is only judged while the page is visible: a locked phone pauses the film, and the clock starts again
+  // when the page comes back.
+  var STALL_SHOW = 1500, STALL_RETRY = 6000, STALL_GIVE_UP = 60000;
   var watch = 0, lastT = 0, lastMove = 0, retried = false;
 
   function stopWatch() { clearInterval(watch); watch = 0; }
@@ -194,10 +202,10 @@
       return;
     }
     var idle = now - lastMove;
-    if (idle > STALL_SHOW) showLoading(true, true);
+    if (idle > STALL_SHOW) showLoading(true, true, idle > NOTE_AFTER);
     if (idle > STALL_RETRY && !retried) {
       retried = true;
-      if (t < 0.5) fresh(); // never got going: start over from a clean element
+      if (t < 0.5 && !video.buffered.length) fresh(); // nothing arrived at all: start over from a clean element
       video.volume = 1;
       video.muted = !soundOn;
       var p = video.play();
@@ -225,7 +233,7 @@
     if (end > lastEnd + 0.05) { lastEnd = end; lastGrowth = now; }
     // The browser stopped fetching while paused (Chromium does at about half the file), or the wait is absurd:
     // let it play on its own, as before the gate. Loading goes on once it plays.
-    var stuck = (now - heldAt > 3000 && now - lastGrowth > 3000) || now - heldAt > 90000;
+    var stuck = (now - heldAt > STUCK_AFTER && now - lastGrowth > STUCK_AFTER) || now - heldAt > 90000;
     if (ready >= 1 || stuck) {
       if (ready < 1) giveUp = true;
       stopGate();
@@ -234,7 +242,8 @@
     }
     progress = Math.max(progress, ready);
     bar.style.transform = 'scaleX(' + progress.toFixed(3) + ')';
-    if (now - heldAt > 800) showLoading(true, false); // a short wait shows nothing
+    // A short wait shows nothing. Until the first share is known the bar sweeps instead of standing empty.
+    if (now - heldAt > 800) showLoading(true, progress < 0.015, now - heldAt > NOTE_AFTER);
   }
 
   function hold() {
@@ -252,7 +261,7 @@
   // Starts the film now if it can run through, otherwise holds it back. Runs inside the click handler.
   function begin() {
     stopGate();
-    if (!GATE || readiness() >= 1) { go(); return; }
+    if (readiness() >= 1) { go(); return; }
     // One play() inside the click, stopped at once, so the later play() is still allowed with sound.
     var unlock = video.play();
     video.pause();
@@ -266,7 +275,7 @@
 
   // Starved while playing (the line slowed down): stop and refill once, instead of stop and go again and again.
   video.addEventListener('waiting', function () {
-    if (!GATE || state() !== 'play' || giveUp || video.ended || video.seeking) return;
+    if (state() !== 'play' || giveUp || video.ended || video.seeking) return;
     video.pause();
     hold();
   });

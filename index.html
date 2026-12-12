@@ -70,8 +70,9 @@
 <p class="top rb" aria-hidden="true">Site currently rebuilding</p>
 
 <button class="enter ctl" id="enter" type="button">Enter</button>
-<!-- Shown only while the film is held back to load (data-state="wait"); Skip stays on screen. -->
-<p class="loading" id="loading" role="status" hidden>Loading<span class="bar" aria-hidden="true"><i id="bar"></i></span></p>
+<!-- Shown while the film is held back to load (data-state="wait") or does not move; Skip stays on screen. After 20 s
+     of waiting #slow says why and what helps. -->
+<p class="loading" id="loading" role="status" hidden><span class="word">Loading</span><span class="bar" aria-hidden="true"><i id="bar"></i></span><span class="slow" id="slow" hidden><b>Your connection is too weak<span class="vh">.</span></b>Switch to mobile data or another network<span class="vh">.</span></span></p>
 <button class="corner ctl" id="skip" type="button" hidden>Skip</button>
 <button class="corner ctl" id="replay" type="button" hidden>Replay</button>
 <button class="sound ctl" id="sound" type="button" aria-label="Sound" aria-pressed="true">
