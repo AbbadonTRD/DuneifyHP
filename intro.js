@@ -13,7 +13,9 @@
   var note = document.getElementById('note');
   var loading = document.getElementById('loading');
   var bar = document.getElementById('bar');
-  var slow = document.getElementById('slow');
+  // GitHub Pages lets browsers keep a page for 10 minutes: an older index.html may meet this script, so a missing
+  // element must not break it.
+  var slow = document.getElementById('slow') || document.createElement('span');
 
   var DESKTOP = 'assets/film-desktop.mp4';
   var POSTER = { landscape: 'assets/poster-start.jpg', portrait: 'assets/poster-start-portrait.jpg' };
