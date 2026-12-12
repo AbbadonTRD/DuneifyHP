@@ -92,6 +92,7 @@
   var samples = [];    // [ms, share of the file loaded] over the last few seconds
   var giveUp = false;  // the browser stopped fetching while held: it plays on its own, as it did before this gate
   var heldAt = 0, lastGrowth = 0, lastEnd = 0, progress = 0;
+  var since = 0;       // when the current stretch of waiting began (the note after NOTE_AFTER counts from here); 0 = not waiting
   var lastRate = null; // share of the file per second, last measured while data was arriving
 
   function share(t) {
@@ -200,11 +201,13 @@
     if (Math.abs(t - lastT) > 0.01) { // it moves
       lastT = t;
       lastMove = now;
+      since = 0;
       if (!loading.hidden) showLoading(false);
       return;
     }
     var idle = now - lastMove;
-    if (idle > STALL_SHOW) showLoading(true, true, idle > NOTE_AFTER);
+    if (!since) since = lastMove;
+    if (idle > STALL_SHOW) showLoading(true, true, now - since > NOTE_AFTER);
     if (idle > STALL_RETRY && !retried) {
       retried = true;
       if (t < 0.5 && !video.buffered.length) fresh(); // nothing arrived at all: start over from a clean element
@@ -235,7 +238,11 @@
     if (end > lastEnd + 0.05) { lastEnd = end; lastGrowth = now; }
     // The browser stopped fetching while paused (Chromium does at about half the file), or the wait is absurd:
     // let it play on its own, as before the gate. Loading goes on once it plays.
-    var stuck = (now - heldAt > STUCK_AFTER && now - lastGrowth > STUCK_AFTER) || now - heldAt > 90000;
+    // While the browser says it is still fetching (networkState 2) a gap in growth is the line, not a browser that gave
+    // up: keep waiting, up to 30 s without any growth, and in any case 90 s.
+    var fetching = video.networkState === 2;
+    var stuck = (now - heldAt > STUCK_AFTER && now - lastGrowth > STUCK_AFTER && !fetching) ||
+      now - lastGrowth > 30000 || now - heldAt > 90000;
     if (ready >= 1 || stuck) {
       if (ready < 1) giveUp = true;
       stopGate();
@@ -245,7 +252,7 @@
     progress = Math.max(progress, ready);
     bar.style.transform = 'scaleX(' + progress.toFixed(3) + ')';
     // A short wait shows nothing. Until the first share is known the bar sweeps instead of standing empty.
-    if (now - heldAt > 800) showLoading(true, progress < 0.015, now - heldAt > NOTE_AFTER);
+    if (now - heldAt > 800) showLoading(true, progress < 0.015, now - since > NOTE_AFTER);
   }
 
   function hold() {
@@ -253,6 +260,7 @@
     stopWatch();
     setState('wait');
     heldAt = lastGrowth = performance.now();
+    if (!since) since = heldAt;
     lastEnd = loadedTo();
     progress = 0;
     bar.style.transform = 'scaleX(0)';
@@ -295,6 +303,7 @@
   // Must run synchronously inside a click handler: browsers only allow sound with a user gesture.
   function play() {
     arm();
+    since = 0;
     cancelAnimationFrame(fade);
     video.volume = 1;
     video.muted = !soundOn;
@@ -324,6 +333,7 @@
     cancelAnimationFrame(fade);
     stopGate();
     stopWatch();
+    since = 0;
     video.pause();
     if (still) root.classList.add('still'); // reduced motion: back to the still page with its words
     setState('end');
