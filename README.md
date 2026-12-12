@@ -57,6 +57,7 @@ Phones get their own cut. A screen that is taller than wide plays a portrait fil
 | Nothing from third parties | No CDN, no analytics, no external fonts. The page loads only its own files. |
 | Sound only on request | Browsers block autoplay with sound, so Enter is a real click that starts picture and sound together. |
 | A way out | Skip is on screen while the film plays. |
+| Smooth playback | The film is held back until it can run through without stopping. On a slow line the page shows Loading instead of a stuttering film. |
 | Dark stays dark | The film keeps its grain through the encode. Smooth black turns into blocks. |
 
 <br>
