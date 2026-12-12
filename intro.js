@@ -33,7 +33,14 @@
     root.setAttribute('data-state', s);
     skip.hidden = s !== 'play' && s !== 'wait'; // a way out while the film is held back, too
     replay.hidden = s !== 'end';
-    if (s !== 'wait') loading.hidden = true;
+    if (s !== 'wait') showLoading(false);
+  }
+
+  // The quiet "Loading": with a bar while the load gate holds the film, plain (no bar) when a film that was told to
+  // play does not move (see the start watch below).
+  function showLoading(on, plain) {
+    loading.hidden = !on;
+    loading.classList.toggle('plain', !!plain);
   }
 
   // The name stays "Sound"; only aria-pressed changes, so a screen reader never hears the state twice.
@@ -95,8 +102,10 @@
   // film's index, so for them the table above holds. Not tested outside Chromium.
   var BLINK = /Chrome\//.test(navigator.userAgent);
   // iPhone and iPad: Safari there often loads nothing before play() is called, so a held film would never fill up.
-  // Not tested on a device, so the gate stays off there and the film plays as it did before.
-  var GATE = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  // Not tested on a device, so the gate stays off there and the film plays as it did before. Replay also treats
+  // them differently (see fresh).
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var GATE = !IOS;
   function loadedShare(t) { return BLINK ? Math.max(0, Math.min(1, t / duration)) : share(t); }
 
   // End (in seconds of film) of the loaded stretch that holds the playhead; 0 when the playhead is outside any.
@@ -153,6 +162,61 @@
     setState('play');
     var p = video.play();
     if (p && p.catch) p.catch(refused);
+    watchStart();
+  }
+
+  // ---- Start watch --------------------------------------------------------------------------------------------
+  // A film that was told to play must never leave a dead black screen. When the playhead does not move for a second
+  // and a half the page says Loading; after 6 s a film that never started is loaded afresh and told to play again;
+  // after 25 s the page gives up and shows the end picture, where Replay is. The playhead is only judged while the
+  // page is visible: a locked phone pauses the film, and the clock starts again when the page comes back.
+  var STALL_SHOW = 1500, STALL_RETRY = 6000, STALL_GIVE_UP = 25000;
+  var watch = 0, lastT = 0, lastMove = 0, retried = false;
+
+  function stopWatch() { clearInterval(watch); watch = 0; }
+
+  function watchStart() {
+    stopWatch();
+    lastT = video.currentTime;
+    lastMove = performance.now();
+    retried = false;
+    watch = setInterval(tick, 500);
+  }
+
+  function tick() {
+    if (state() !== 'play') { stopWatch(); return; }
+    var now = performance.now(), t = video.currentTime;
+    if (document.visibilityState === 'hidden') { lastMove = now; return; }
+    if (Math.abs(t - lastT) > 0.01) { // it moves
+      lastT = t;
+      lastMove = now;
+      if (!loading.hidden) showLoading(false);
+      return;
+    }
+    var idle = now - lastMove;
+    if (idle > STALL_SHOW) showLoading(true, true);
+    if (idle > STALL_RETRY && !retried) {
+      retried = true;
+      if (t < 0.5) fresh(); // never got going: start over from a clean element
+      video.volume = 1;
+      video.muted = !soundOn;
+      var p = video.play();
+      if (p && p.catch) p.catch(refused);
+    }
+    if (idle > STALL_GIVE_UP) finish(false);
+  }
+
+  document.addEventListener('visibilitychange', function () { lastMove = performance.now(); });
+
+  // Back to a clean element: it starts at 0 and fetches again, like on the first visit. On iPhones an element that
+  // has played and is then seeked back to 0 shows nothing or stalls (WebKit bug 225963 and relatives, still seen on
+  // iOS 17); a fresh load does not. It also lets Replay try again after an error.
+  function fresh() {
+    video.pause();
+    video.load();
+    samples = [[performance.now(), 0]];
+    lastRate = null;
+    if (!meter) meter = setInterval(measure, 250);
   }
 
   function check() {
@@ -170,11 +234,12 @@
     }
     progress = Math.max(progress, ready);
     bar.style.transform = 'scaleX(' + progress.toFixed(3) + ')';
-    if (now - heldAt > 800) loading.hidden = false; // a short wait shows nothing
+    if (now - heldAt > 800) showLoading(true, false); // a short wait shows nothing
   }
 
   function hold() {
     stopGate();
+    stopWatch();
     setState('wait');
     heldAt = lastGrowth = performance.now();
     lastEnd = loadedTo();
@@ -228,6 +293,7 @@
 
   function refused(err) {
     if (state() !== 'play') return; // skipped while play() was pending: that rejection is expected
+    if (err && err.name === 'AbortError') return; // our own load() or pause() cut it short: the next play() carries on
     if (err && err.name === 'NotAllowedError' && !video.muted) {
       // Sound was refused: go on silently and say so at the switch. Not saved, it was not the visitor's choice.
       soundOn = false;
@@ -246,6 +312,7 @@
     var wasOnSkip = document.activeElement === skip; // Skip is about to hide; hand focus on
     cancelAnimationFrame(fade);
     stopGate();
+    stopWatch();
     video.pause();
     if (still) root.classList.add('still'); // reduced motion: back to the still page with its words
     setState('end');
@@ -276,8 +343,10 @@
 
   replay.addEventListener('click', function () {
     root.classList.remove('still'); // a reduced motion visitor asked for the film, so show it
+    var loaded = !!video.getAttribute('src');
     arm();
-    video.currentTime = 0;
+    // Seeking an element that has played back to 0 is instant from the buffer, except on iPhones (see fresh).
+    if (loaded) { if (IOS || video.error) fresh(); else video.currentTime = 0; }
     play();
     skip.focus();
   });
