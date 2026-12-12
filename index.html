@@ -7,7 +7,8 @@
   away and nothing else changes. The screen reader block (.vh) and the still version's words are not
   tied to it; edit their first line by hand at that point.
 
-  States live on <html>: data-state="start" | "play" | "end", class "still" for reduced motion,
+  States live on <html>: data-state="start" | "wait" | "play" | "end" ("wait" = the film is still loading and
+  the page holds it back until it can run without stopping), class "still" for reduced motion,
   class "no-js" when the script does not run. The markup defaults to the still end picture, so the
   page reads without JavaScript. The film gets its src only from intro.js, so nothing large loads
   until the film can actually be watched.
@@ -69,6 +70,8 @@
 <p class="top rb" aria-hidden="true">Site currently rebuilding</p>
 
 <button class="enter ctl" id="enter" type="button">Enter</button>
+<!-- Shown only while the film is held back to load (data-state="wait"); Skip stays on screen. -->
+<p class="loading" id="loading" role="status" hidden>Loading<span class="bar" aria-hidden="true"><i id="bar"></i></span></p>
 <button class="corner ctl" id="skip" type="button" hidden>Skip</button>
 <button class="corner ctl" id="replay" type="button" hidden>Replay</button>
 <button class="sound ctl" id="sound" type="button" aria-label="Sound" aria-pressed="true">

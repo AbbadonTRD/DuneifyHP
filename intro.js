@@ -11,6 +11,8 @@
   var replay = document.getElementById('replay');
   var sound = document.getElementById('sound');
   var note = document.getElementById('note');
+  var loading = document.getElementById('loading');
+  var bar = document.getElementById('bar');
 
   var DESKTOP = 'assets/film-desktop.mp4';
   var POSTER = { landscape: 'assets/poster-start.jpg', portrait: 'assets/poster-start-portrait.jpg' };
@@ -29,8 +31,9 @@
 
   function setState(s) {
     root.setAttribute('data-state', s);
-    skip.hidden = s !== 'play';
+    skip.hidden = s !== 'play' && s !== 'wait'; // a way out while the film is held back, too
     replay.hidden = s !== 'end';
+    if (s !== 'wait') loading.hidden = true;
   }
 
   // The name stays "Sound"; only aria-pressed changes, so a screen reader never hears the state twice.
@@ -54,11 +57,160 @@
 
   function source() { return film === 'portrait' ? portraitSrc : DESKTOP; }
 
+  // ---- Load gate ----------------------------------------------------------------------------------------------
+  // The films are heavy (12 to 14 Mbit/s on average), more than many lines deliver. Played the moment they arrive
+  // they stop and start again. So the film is held back (data-state="wait") until what is loaded, plus what keeps
+  // arriving at the speed measured so far, stays ahead of what the playhead needs; then it runs through. If the line
+  // is too slow even for a sensible wait, Skip is on screen. Nothing is sent anywhere: the speed is read from the
+  // video element's own buffered ranges.
+  //
+  // Share of the file needed to play up to second n (ffprobe on the shipped films). The data rate is far from flat:
+  // about 2 Mbit/s for the first 3 s, up to 34 Mbit/s around second 4, about 5 at the end. So buffered seconds alone
+  // would mislead; shares of the file do not. Another film length makes the table useless: then a flat rate is assumed.
+  var BYTES = {
+    landscape: [0, .006, .013, .032, .117, .258, .337, .412, .483, .543, .596, .646, .726, .775, .799, .821, .889, .925, .948, .969, .99],
+    portrait: [0, .007, .013, .032, .121, .262, .34, .415, .486, .552, .612, .667, .738, .784, .807, .83, .894, .922, .945, .968, .99]
+  };
+  var PROFILE_LEN = 20.5;
+  var duration = 0;
+  var meter = 0;       // timer: reads the loading speed
+  var gate = 0;        // timer: decides when the held film may start
+  var samples = [];    // [ms, share of the file loaded] over the last few seconds
+  var giveUp = false;  // the browser stopped fetching while held: it plays on its own, as it did before this gate
+  var heldAt = 0, lastGrowth = 0, lastEnd = 0, progress = 0;
+  var lastRate = null; // share of the file per second, last measured while data was arriving
+
+  function share(t) {
+    if (!(duration > 0)) return 0;
+    t = Math.max(0, Math.min(duration, t));
+    if (Math.abs(duration - PROFILE_LEN) > 0.3) return t / duration;
+    var tab = BYTES[film], i = Math.floor(t);
+    if (i >= 20) return tab[20] + (1 - tab[20]) * Math.min(1, (t - 20) / (duration - 20));
+    return tab[i] + (tab[i + 1] - tab[i]) * (t - i);
+  }
+
+  // What "loaded up to second t" means depends on the engine. Chromium spreads the bytes it has received evenly
+  // over the film's length (measured against the bytes a test server sent: 14.5 % of the bytes is reported as
+  // 14.5 % of the time, 34 % as 34 %, whatever the picture needs). Other engines map bytes to time through the
+  // film's index, so for them the table above holds. Not tested outside Chromium.
+  var BLINK = /Chrome\//.test(navigator.userAgent);
+  function loadedShare(t) { return BLINK ? Math.max(0, Math.min(1, t / duration)) : share(t); }
+
+  // End (in seconds of film) of the loaded stretch that holds the playhead; 0 when the playhead is outside any.
+  function loadedTo() {
+    var b = video.buffered, t = video.currentTime;
+    for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.25 && b.end(i) >= t) return b.end(i);
+    return 0;
+  }
+
+  function measure() {
+    var b = video.buffered;
+    if (!(duration > 0) || !b.length) return;
+    var end = b.end(b.length - 1), now = performance.now();
+    samples.push([now, loadedShare(end)]);
+    while (samples.length > 2 && now - samples[0][0] > 5000) samples.shift();
+    rate(); // keep the last rate current, also once the browser has stopped fetching
+    if (end >= duration - 0.1) { clearInterval(meter); meter = 0; } // all there: nothing left to measure
+  }
+
+  // Share of the file arriving per second over the last 5 s while it was arriving; null until about a second has
+  // been seen. A stretch at the end where nothing arrived is left out: the browser may simply have stopped
+  // fetching (Chromium does once about half the file is in while the film is paused), which says nothing about the
+  // line. The last rate seen while data was coming is kept.
+  function rate() {
+    var n = samples.length;
+    if (n < 2) return lastRate;
+    var last = n - 1;
+    while (last > 0 && samples[last][1] <= samples[last - 1][1] + 1e-6) last--;
+    var dt = (samples[last][0] - samples[0][0]) / 1000, gain = samples[last][1] - samples[0][1];
+    if (dt >= 1.2) lastRate = Math.max(0, gain / dt);
+    else if (gain >= 0.15) lastRate = gain / Math.max(dt, 0.5); // a burst too short to time: plainly fast enough
+    return lastRate;
+  }
+
+  // 1 when the film can run to the end without stopping, else how far it is (0 to 1). For every second still to
+  // play it asks: does the share loaded by then (loaded now plus the measured rate, a tenth less to be safe) cover
+  // the share the playhead needs a second later? What the playhead needs is always counted in real bytes.
+  function readiness() {
+    if (!(duration > 0)) return 0;
+    var cur = video.currentTime, end = loadedTo();
+    if (end >= duration - 0.1) return 1;
+    var rf = rate();
+    if (rf === null) return 0;
+    var have = loadedShare(end), eff = rf * 0.9, worst = 0;
+    for (var t = 0; t <= duration - cur; t += 0.25) worst = Math.max(worst, share(cur + t + 1) - eff * t);
+    return worst <= have ? 1 : Math.max(0, have / worst);
+  }
+
+  function stopGate() { clearInterval(gate); gate = 0; }
+
+  function go() {
+    video.volume = 1;
+    video.muted = !soundOn;
+    setState('play');
+    var p = video.play();
+    if (p && p.catch) p.catch(refused);
+  }
+
+  function check() {
+    if (state() !== 'wait') { stopGate(); return; }
+    var now = performance.now(), end = loadedTo(), ready = readiness();
+    if (end > lastEnd + 0.05) { lastEnd = end; lastGrowth = now; }
+    // The browser stopped fetching while paused (Chromium does at about half the file), or the wait is absurd:
+    // let it play on its own, as before the gate. Loading goes on once it plays.
+    var stuck = (now - heldAt > 3000 && now - lastGrowth > 3000) || now - heldAt > 90000;
+    if (ready >= 1 || stuck) {
+      if (ready < 1) giveUp = true;
+      stopGate();
+      go();
+      return;
+    }
+    progress = Math.max(progress, ready);
+    bar.style.transform = 'scaleX(' + progress.toFixed(3) + ')';
+    if (now - heldAt > 800) loading.hidden = false; // a short wait shows nothing
+  }
+
+  function hold() {
+    stopGate();
+    setState('wait');
+    heldAt = lastGrowth = performance.now();
+    lastEnd = loadedTo();
+    progress = 0;
+    bar.style.transform = 'scaleX(0)';
+    gate = setInterval(check, 250);
+    check();
+  }
+
+  // Starts the film now if it can run through, otherwise holds it back. Runs inside the click handler.
+  function begin() {
+    stopGate();
+    if (readiness() >= 1) { go(); return; }
+    // One play() inside the click, stopped at once, so the later play() is still allowed with sound.
+    var unlock = video.play();
+    video.pause();
+    if (unlock && unlock.catch) unlock.catch(function () {});
+    hold();
+  }
+
+  video.addEventListener('loadedmetadata', function () {
+    if (video.duration > 0 && isFinite(video.duration)) duration = video.duration;
+  });
+
+  // Starved while playing (the line slowed down): stop and refill once, instead of stop and go again and again.
+  video.addEventListener('waiting', function () {
+    if (state() !== 'play' || giveUp || video.ended || video.seeking) return;
+    video.pause();
+    hold();
+  });
+
   // The film gets its src only here, so a returning or reduced motion visit never downloads it.
   function arm() {
     if (video.getAttribute('src')) return;
     video.preload = 'auto';
     video.src = source();
+    samples = [[performance.now(), 0]]; // nothing loaded at the start, so even a burst shows as a rise
+    lastRate = null;
+    if (!meter) meter = setInterval(measure, 250);
   }
 
   // Must run synchronously inside a click handler: browsers only allow sound with a user gesture.
@@ -67,9 +219,8 @@
     cancelAnimationFrame(fade);
     video.volume = 1;
     video.muted = !soundOn;
-    setState('play');
-    var p = video.play();
-    if (p && p.catch) p.catch(refused);
+    giveUp = false;
+    begin();
   }
 
   function refused(err) {
@@ -91,6 +242,7 @@
   function finish(seen) {
     var wasOnSkip = document.activeElement === skip; // Skip is about to hide; hand focus on
     cancelAnimationFrame(fade);
+    stopGate();
     video.pause();
     if (still) root.classList.add('still'); // reduced motion: back to the still page with its words
     setState('end');
@@ -143,7 +295,7 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Escape' || e.key === 'Esc') && state() === 'play') finish(true);
+    if ((e.key === 'Escape' || e.key === 'Esc') && (state() === 'play' || state() === 'wait')) finish(true);
   });
 
   video.addEventListener('ended', function () { finish(true); });
