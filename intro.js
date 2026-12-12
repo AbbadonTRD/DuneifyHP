@@ -94,6 +94,9 @@
   // 14.5 % of the time, 34 % as 34 %, whatever the picture needs). Other engines map bytes to time through the
   // film's index, so for them the table above holds. Not tested outside Chromium.
   var BLINK = /Chrome\//.test(navigator.userAgent);
+  // iPhone and iPad: Safari there often loads nothing before play() is called, so a held film would never fill up.
+  // Not tested on a device, so the gate stays off there and the film plays as it did before.
+  var GATE = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
   function loadedShare(t) { return BLINK ? Math.max(0, Math.min(1, t / duration)) : share(t); }
 
   // End (in seconds of film) of the loaded stretch that holds the playhead; 0 when the playhead is outside any.
@@ -184,7 +187,7 @@
   // Starts the film now if it can run through, otherwise holds it back. Runs inside the click handler.
   function begin() {
     stopGate();
-    if (readiness() >= 1) { go(); return; }
+    if (!GATE || readiness() >= 1) { go(); return; }
     // One play() inside the click, stopped at once, so the later play() is still allowed with sound.
     var unlock = video.play();
     video.pause();
@@ -198,7 +201,7 @@
 
   // Starved while playing (the line slowed down): stop and refill once, instead of stop and go again and again.
   video.addEventListener('waiting', function () {
-    if (state() !== 'play' || giveUp || video.ended || video.seeking) return;
+    if (!GATE || state() !== 'play' || giveUp || video.ended || video.seeking) return;
     video.pause();
     hold();
   });
