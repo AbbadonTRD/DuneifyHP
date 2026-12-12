@@ -48,7 +48,7 @@ The film starts in the dark and zooms toward a retro computer. Two short glitche
 | 1. Transition page | One film, sound on a click, a Skip button, no third-party requests | Live |
 | 2. The scroll story | One continuous flight told in chapters, from an old television alone in the dark to a sunrise with no reaping of data | Draft: outline and opening written, not built into the site |
 
-On phones the same film is shown letterboxed on black. A separate portrait render was considered and dropped: the film reads well as it is.
+Phones get their own cut. A screen that is taller than wide plays a portrait film (1080 by 1920, same story and sound, rendered again from the same camera in its own 9:16 frame, so nothing is stretched or cropped to fit). Everything else plays the landscape film. Adding `?film=landscape` or `?film=portrait` to the address forces one, so both stay online side by side.
 
 ### Rules the site keeps
 
@@ -67,7 +67,7 @@ On phones the same film is shown letterboxed on black. A separate portrait rende
   <tr><td><sub>MODEL AND RENDER</sub></td><td>Blender 5.2 with Cycles. The retro computer is described in a file of measurements and built from it in code. Six zoom levels, each 3584 by 2000, joined into one continuous zoom.</td></tr>
   <tr><td><sub>LOOK</sub></td><td>Python with NumPy and Pillow: the CRT screen, the glitches, film grain and the typed lines.</td></tr>
   <tr><td><sub>SOUND</sub></td><td>CC0 samples (Kenney, unicaegames) plus sounds synthesised with NumPy, timed to the frame where the picture changes.</td></tr>
-  <tr><td><sub>ENCODE</sub></td><td>ffmpeg, x264 with <code>-tune grain</code> and CRF 19, encoded from a lossless render, the first 4.6 seconds at a fixed QP of 17. 20.5 s at 24 fps, 1792 by 1000, 30.2 MB.</td></tr>
+  <tr><td><sub>ENCODE</sub></td><td>ffmpeg, x264 with <code>-tune grain</code> and CRF 19, encoded from a lossless render, the first 4.6 seconds at a fixed QP of 17. 20.5 s at 24 fps. Landscape 1792 by 1000, 30.2 MB. Portrait 1080 by 1920, 34.7 MB, H.264 level 4.1 so older phones play it.</td></tr>
   <tr><td><sub>PAGE</sub></td><td>Static HTML, CSS and JavaScript. No build step, no libraries.</td></tr>
   <tr><td><sub>HOSTING</sub></td><td>GitHub Pages with the custom domain duneify.com.</td></tr>
 </table>
